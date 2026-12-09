@@ -141,13 +141,48 @@ final class NotchController: NSObject, NSWindowDelegate {
             let left = s.auxiliaryTopLeftArea?.width ?? 0
             let right = s.auxiliaryTopRightArea?.width ?? 0
             let w = s.frame.width - left - right
-            model.notchSize = CGSize(width: max(140, w + 12), height: s.safeAreaInsets.top)
+            setNotch(CGSize(width: max(140, w + 12), height: s.safeAreaInsets.top))
         } else {
             let menuBar = s.frame.maxY - s.visibleFrame.maxY
-            model.notchSize = CGSize(width: 190, height: max(24, min(menuBar, 32)))
+            setNotch(CGSize(width: 190, height: max(24, min(menuBar, 32))))
         }
-        let origin = CGPoint(x: s.frame.midX - panelSize.width / 2, y: s.frame.maxY - panelSize.height)
-        panel.setFrame(NSRect(origin: origin, size: panelSize), display: true)
+        panel.setFrame(expectedFrame(on: s), display: true)
+        layoutSignature = signature(of: s)
+    }
+
+    /// Pencerenin olması gereken yer: çentiğin tam ortası (çentik yoksa ekranın ortası), ekranın en üstü.
+    private func expectedFrame(on s: NSScreen) -> NSRect {
+        var centerX = s.frame.midX
+        if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea {
+            // Çentik, sol ve sağ menü çubuğu alanlarının arasındaki boşluktur.
+            centerX = s.frame.minX + (l.maxX + r.minX) / 2
+        }
+        return NSRect(x: (centerX - panelSize.width / 2).rounded(), y: s.frame.maxY - panelSize.height,
+                      width: panelSize.width, height: panelSize.height)
+    }
+
+    private func signature(of s: NSScreen) -> String {
+        "\(NSScreen.screens.count)|\(s.localizedName)|\(s.frame)|\(s.safeAreaInsets.top)|\(s.auxiliaryTopLeftArea ?? .zero)|\(s.auxiliaryTopRightArea ?? .zero)"
+    }
+
+    private func setNotch(_ size: CGSize) {
+        if model.notchSize != size { model.notchSize = size }
+    }
+
+    private var layoutSignature = ""
+    private var layoutChecked = Date.distantPast
+
+    /// Çözünürlük, ekran düzeni ya da pencere konumu haber verilmeden değişmişse yeniden yerleştirir.
+    /// (Sistem bildirimi bazen çentik ölçüleri güncellenmeden önce gelir; bu denetim onu telafi eder.)
+    private func verifyPlacement() {
+        guard Date().timeIntervalSince(layoutChecked) > 1 else { return }
+        layoutChecked = Date()
+        let chosen = Prefs.shared.screenName.isEmpty ? nil : NSScreen.screens.first { $0.localizedName == Prefs.shared.screenName }
+        let target = chosen ?? NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens.first
+        guard let t = target else { return }
+        if t != screen || signature(of: t) != layoutSignature || panel.frame != expectedFrame(on: t) {
+            reposition()
+        }
     }
 
     /// Kullanıcı yazarken ya da konuşurken çentik kendiliğinden kapanmaz.
@@ -171,6 +206,7 @@ final class NotchController: NSObject, NSWindowDelegate {
     private var hiddenForFullscreen = false
 
     private func tick() {
+        verifyPlacement()
         guard let s = screen else { return }
         // Tam ekran bir uygulama öndeyken (film, sunum, oyun) Ada görünmez olur.
         if Prefs.shared.hideInFullscreen {
@@ -194,7 +230,7 @@ final class NotchController: NSObject, NSWindowDelegate {
         let size = model.currentSize()
         let pad: CGFloat = model.expanded ? 14 : 2
         let rect = NSRect(
-            x: s.frame.midX - size.width / 2 - pad,
+            x: panel.frame.midX - size.width / 2 - pad,
             y: s.frame.maxY - size.height - pad,
             width: size.width + 2 * pad,
             height: size.height + pad + 4)
