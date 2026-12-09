@@ -606,10 +606,13 @@ struct AppearanceSettings: View {
                     Slider(value: $prefs.notchBlend, in: 0...1)
                     Text("%\(Int((prefs.notchBlend * 100).rounded()))").monospacedDigit().frame(width: 48, alignment: .trailing)
                 }
+                Toggle(L("Kapalıyken çentiğin dışına taşma"), isOn: $prefs.stayInNotch)
                 Toggle(L("Kapalı çentikte kenarı yumuşat"), isOn: $prefs.wingFeather)
+                    .disabled(prefs.stayInNotch)
             } header: {
                 Text(L("Çentikle birleşme"))
             } footer: {
+                Text(L("\"Çentiğin dışına taşma\" açıkken Ada kapalı hâlde tümüyle gerçek çentiğin içinde kalır; müzik, kamera, sayaç gibi yan kanatlar gösterilmez. Ses ve parlaklık gibi anlık bildirimler yine kısa süre görünür."))
                 Text(L("Ada'nın çizdiği siyah tam siyahtır; yine de ekranın arka ışığı yüzünden fiziksel çentikten biraz daha açık görünebilir. Bu fark parlaklık yükseldikçe ve ekstra (HDR) parlaklık açıkken artar."))
             }
 

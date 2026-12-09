@@ -221,6 +221,8 @@ final class Prefs: ObservableObject {
     @Published var notchBlend: Double { didSet { d.set(notchBlend, forKey: "notchBlend") } }
     /// Kapalı çentiğin kanatlarında yumuşak siyah kenar.
     @Published var wingFeather: Bool { didSet { d.set(wingFeather, forKey: "wingFeather") } }
+    /// Açıkken kapalı Ada hiçbir zaman çentiğin dışına taşmaz: canlı bildirim kanatları (müzik, kamera, sayaç…) gösterilmez.
+    @Published var stayInNotch: Bool { didSet { d.set(stayInNotch, forKey: "stayInNotch") } }
     @Published var tabOrder: [String] { didSet { d.set(tabOrder, forKey: "tabOrder") } }
     /// Ada'nın duracağı ekranın adı; boşsa çentikli ekran.
     @Published var screenName: String { didSet { d.set(screenName, forKey: "screenName"); DispatchQueue.main.async { NotchController.shared.screenPrefChanged() } } }
@@ -265,6 +267,7 @@ final class Prefs: ObservableObject {
         options = d.dictionary(forKey: "options") ?? [:]
         notchBlend = d.object(forKey: "notchBlend") as? Double ?? 0.6
         wingFeather = d.object(forKey: "wingFeather") as? Bool ?? true
+        stayInNotch = d.object(forKey: "stayInNotch") as? Bool ?? false
         autoCheckUpdates = d.object(forKey: "autoCheckUpdates") as? Bool ?? true
         autoInstallUpdates = d.object(forKey: "autoInstallUpdates") as? Bool ?? false
         tickerSymbols = d.string(forKey: "tickerSymbols") ?? "BTCUSDT, ETHUSDT"
@@ -399,9 +402,12 @@ final class NotchModel: ObservableObject {
     var compactTimer: Bool { Prefs.shared.isOn(.timer) && CountdownService.shared.running }
     var compactMusic: Bool { Prefs.shared.isOn(.music) && Prefs.shared.showMusicWings && MusicService.shared.isPlaying }
 
-    func currentSize() -> CGSize {
-        if expanded { return expandedSize }
-        if let hud { return CGSize(width: notchSize.width + 2 * (hud.wide ? 196 : 118), height: notchSize.height) }
+    /// Ekranda gerçek bir çentik var mı (yoksa Ada menü çubuğunda küçük bir hap olarak görünür).
+    @Published var hasNotch = true
+
+    /// Kapalıyken çentiğin iki yanına taşan canlı bildirim kanadının genişliği; yoksa 0.
+    private var wingWidth: CGFloat {
+        if hasNotch, Prefs.shared.stayInNotch { return 0 }
         var wing: CGFloat = 0
         if compactPrivacy || compactFocus { wing = 30 }
         if compactMusic { wing = 46 }
@@ -409,7 +415,18 @@ final class NotchModel: ObservableObject {
         if compactMeeting { wing = 72 }
         if compactTimer { wing = 68 }
         if compactPrivacy, wing > 30 { wing += 12 }
-        return CGSize(width: notchSize.width + 2 * wing, height: notchSize.height)
+        return wing
+    }
+
+    /// Gösterecek bir şey yokken Ada gerçek çentiğin içinde saklı durur; dışarıdan hiçbir parçası görünmez.
+    var tucked: Bool { hasNotch && !expanded && hud == nil && wingWidth == 0 }
+
+    func currentSize() -> CGSize {
+        if expanded { return expandedSize }
+        if let hud { return CGSize(width: notchSize.width + 2 * (hud.wide ? 196 : 118), height: notchSize.height) }
+        // notchSize.width gerçek çentikten 12 pt geniştir; saklıyken her yandan 2 pt içeride kalır.
+        if tucked { return CGSize(width: notchSize.width - 16, height: max(10, notchSize.height - 2)) }
+        return CGSize(width: notchSize.width + 2 * wingWidth, height: notchSize.height)
     }
 
     /// Çentikte gösterilen son bildirimler ("Bugün" sekmesinde listelenir).

@@ -606,3 +606,5 @@
 "Şarj döngüsü" = "Charge cycles";
 "Şu anki dolum" = "Current charge";
 "Fabrika kapasitesi" = "Design capacity";
+"Kapalıyken çentiğin dışına taşma" = "Stay inside the notch when closed";
+"\"Çentiğin dışına taşma\" açıkken Ada kapalı hâlde tümüyle gerçek çentiğin içinde kalır; müzik, kamera, sayaç gibi yan kanatlar gösterilmez. Ses ve parlaklık gibi anlık bildirimler yine kısa süre görünür." = "With \"Stay inside the notch\" on, closed Ada sits entirely within the real notch; side wings such as music, camera and timers are not shown. Momentary notices like volume and brightness still appear briefly.";

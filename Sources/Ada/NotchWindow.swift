@@ -137,6 +137,7 @@ final class NotchController: NSObject, NSWindowDelegate {
         let target = chosen ?? NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens.first
         guard let s = target else { return }
         screen = s
+        if model.hasNotch != (s.safeAreaInsets.top > 0) { model.hasNotch = s.safeAreaInsets.top > 0 }
         if s.safeAreaInsets.top > 0 {
             let left = s.auxiliaryTopLeftArea?.width ?? 0
             let right = s.auxiliaryTopRightArea?.width ?? 0
@@ -228,7 +229,7 @@ final class NotchController: NSObject, NSWindowDelegate {
             panel.alphaValue = 1
         }
         let size = model.currentSize()
-        let pad: CGFloat = model.expanded ? 14 : 2
+        let pad: CGFloat = model.expanded ? 14 : (model.tucked ? 8 : 2)
         let rect = NSRect(
             x: panel.frame.midX - size.width / 2 - pad,
             y: s.frame.maxY - size.height - pad,

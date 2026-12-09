@@ -5,9 +5,9 @@ struct NotchShape: Shape {
     var topRadius: CGFloat = 7
     var bottomRadius: CGFloat
 
-    var animatableData: CGFloat {
-        get { bottomRadius }
-        set { bottomRadius = newValue }
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(topRadius, bottomRadius) }
+        set { topRadius = newValue.first; bottomRadius = newValue.second }
     }
 
     func path(in r: CGRect) -> Path {
@@ -40,7 +40,9 @@ struct NotchRootView: View {
 
     var body: some View {
         let size = model.currentSize()
-        let shape = NotchShape(bottomRadius: model.expanded ? prefs.cornerRadius : 10)
+        // Boştayken şekil gerçek çentiğin içine tam sığar: üstteki dışa kıvrılan kulaklar da olmaz.
+        let tucked = model.tucked
+        let shape = NotchShape(topRadius: tucked ? 0 : 7, bottomRadius: model.expanded ? prefs.cornerRadius : (tucked ? 8 : 10))
         let glassy = model.expanded && prefs.theme != "black"
         let glow: Color = (prefs.theme == "glass" || prefs.theme == "black") ? .black : prefs.themeColor1
         ZStack(alignment: .top) {
