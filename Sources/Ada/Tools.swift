@@ -28,10 +28,66 @@ final class ShelfService: ObservableObject {
     func remove(_ url: URL) { items.removeAll { $0 == url } }
     func clear() { items = [] }
 
-    func airDrop() {
-        guard !items.isEmpty, let service = NSSharingService(named: .sendViaAirDrop) else { return }
+    func airDrop() { airDrop(items) }
+
+    /// Verilen dosyalar için sistemin AirDrop penceresini açar (alıcıyı kullanıcı seçer).
+    func airDrop(_ urls: [URL]) {
+        guard !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop),
+              service.canPerform(withItems: urls) else {
+            NSSound.beep()
+            return
+        }
         NotchController.shared.close()
-        service.perform(withItems: items)
+        service.perform(withItems: urls)
+    }
+
+    /// AirDrop bölgesine bırakılan dosyalar: rafa eklenmeden doğrudan AirDrop'a gider.
+    func airDrop(_ providers: [NSItemProvider]) {
+        var urls: [URL] = []
+        let group = DispatchGroup()
+        for p in providers {
+            group.enter()
+            _ = p.loadObject(ofClass: URL.self) { url, _ in
+                DispatchQueue.main.async {
+                    if let url, url.isFileURL, !urls.contains(url) { urls.append(url) }
+                    group.leave()
+                }
+            }
+        }
+        group.notify(queue: .main) { self.airDrop(urls) }
+    }
+}
+
+/// Rafın sağındaki AirDrop bölgesi: üzerine bırakılan dosya hemen AirDrop ile gönderilmeye hazırlanır.
+struct AirDropZone: View {
+    @ObservedObject var shelf = ShelfService.shared
+    @State private var targeted = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        VStack(spacing: 5) {
+            Image(systemName: "dot.radiowaves.left.and.right")
+                .font(.system(size: Prefs.shared.compact ? 20 : 26, weight: .medium))
+                .symbolEffect(.variableColor.iterative, isActive: targeted)
+            Text("AirDrop").font(.system(size: 12, weight: .semibold))
+            Text(targeted ? L("Bırak, gönderilsin") : L("Buraya bırak"))
+                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.7))
+        }
+        .foregroundStyle(.white)
+        .frame(width: 118)
+        .frame(maxHeight: .infinity)
+        .background(Color.blue.opacity(targeted ? 0.55 : 0.22), in: shape)
+        .overlay(shape.strokeBorder(Color.blue.opacity(targeted ? 1 : 0.55),
+                                    style: StrokeStyle(lineWidth: 1.5, dash: targeted ? [] : [5, 4])))
+        .scaleEffect(targeted ? 1.04 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: targeted)
+        .contentShape(shape)
+        .onDrop(of: [UTType.fileURL], isTargeted: $targeted) { providers in
+            shelf.airDrop(providers)
+            return true
+        }
+        .onTapGesture { shelf.airDrop() }
+        .help(shelf.items.isEmpty ? L("Dosyayı buraya bırakın; AirDrop penceresi açılır.") : L("Tıklayın: raftaki tüm dosyalar AirDrop ile gönderilir."))
     }
 }
 
@@ -49,8 +105,10 @@ struct ShelfView: View {
                     Button(L("Temizle")) { shelf.clear() }.buttonStyle(PillButtonStyle())
                 }
             }
+            HStack(spacing: 12) {
             if shelf.items.isEmpty {
                 EmptyHint(icon: "tray.and.arrow.down", text: L("Dosyaları çentiğe sürükleyip bırakın.\nSonra buradan istediğiniz yere taşıyabilirsiniz."))
+                    .frame(maxWidth: .infinity)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
@@ -75,7 +133,9 @@ struct ShelfView: View {
                     }
                     .padding(.vertical, 4)
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            AirDropZone()
             }
         }
     }
