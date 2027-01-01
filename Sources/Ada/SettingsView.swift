@@ -3,7 +3,7 @@ import ServiceManagement
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case modules, appearance, assistant, general, power, permissions, updates
+    case modules, appearance, assistant, general, power, activity, permissions, updates
     var id: String { rawValue }
 
     var title: String {
@@ -13,6 +13,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .assistant: return L("Asistan")
         case .general: return L("Genel")
         case .power: return L("Güç")
+        case .activity: return L("Etkinlik")
         case .permissions: return L("İzinler")
         case .updates: return L("Güncellemeler")
         }
@@ -25,6 +26,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .assistant: return "sparkles"
         case .general: return "gearshape.fill"
         case .power: return "bolt.fill"
+        case .activity: return "cpu.fill"
         case .permissions: return "hand.raised.fill"
         case .updates: return "arrow.down.circle.fill"
         }
@@ -37,6 +39,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .assistant: return .orange
         case .general: return .gray
         case .power: return .yellow
+        case .activity: return .teal
         case .permissions: return .red
         case .updates: return .green
         }
@@ -71,6 +74,7 @@ struct SettingsView: View {
                     case .assistant: AssistantSettings()
                     case .general: GeneralSettings()
                     case .power: PowerSettings()
+                    case .activity: ActivitySettings()
                     case .permissions: PermissionsSettings()
                     case .updates: UpdatesSettings()
                     }

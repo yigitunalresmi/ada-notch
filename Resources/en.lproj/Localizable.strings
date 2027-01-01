@@ -613,3 +613,8 @@
 "Dosyayı buraya bırakın; AirDrop penceresi açılır." = "Drop a file here; the AirDrop window opens.";
 "Tıklayın: raftaki tüm dosyalar AirDrop ile gönderilir." = "Click to AirDrop every file on the shelf.";
 "Mac şu an harcıyor" = "Mac is using right now";
+"Etkinlik" = "Activity";
+"Ekran kartı" = "GPU";
+"Uygulama" = "App";
+"En çok kaynak kullananlar" = "Top resource users";
+"Üç saniyede bir yenilenir. Yardımcı süreçler ana uygulamanın altında toplanır. İşlemci değeri tek çekirdeğin yüzdesidir; birden çok çekirdek kullanan uygulamada %100'ü aşabilir. Uygulama başına ekran kartı değeri yalnızca Apple çipli Mac'lerde okunur." = "Refreshes every three seconds. Helper processes are grouped under their main app. CPU is a percentage of one core, so an app using several cores can exceed 100%. Per-app GPU is available only on Apple silicon Macs.";
