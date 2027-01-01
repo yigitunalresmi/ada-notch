@@ -44,6 +44,8 @@ final class PowerService: ObservableObject {
     @Published var snap = PowerSnapshot()
     /// Son birkaç dakikanın pil gücü (mutlak değer, watt) — küçük grafik için.
     @Published var history: [Double] = []
+    /// Son birkaç dakikada Mac'in harcadığı güç (watt).
+    @Published var usageHistory: [Double] = []
 
     private var timer: Timer?
     private var watchers = 0
@@ -64,6 +66,7 @@ final class PowerService: ObservableObject {
         timer?.invalidate()
         timer = nil
         history = []
+        usageHistory = []
     }
 
     func refresh() {
@@ -72,6 +75,10 @@ final class PowerService: ObservableObject {
         if let w = s.batteryWatts {
             history.append(abs(w))
             if history.count > 90 { history.removeFirst(history.count - 90) }
+        }
+        if let w = s.systemWatts {
+            usageHistory.append(w)
+            if usageHistory.count > 90 { usageHistory.removeFirst(usageHistory.count - 90) }
         }
     }
 
@@ -175,28 +182,15 @@ struct PowerSettings: View {
                 }
             } else {
                 Section {
-                    HStack(spacing: 16) {
-                        Image(systemName: headline.icon)
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 50, height: 50)
-                            .background(headline.tint.gradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(headline.value)
-                                .font(.system(size: 32, weight: .semibold, design: .rounded))
-                                .monospacedDigit()
-                                .contentTransition(.numericText())
-                            Text(headline.caption).font(.callout).foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 12)
-                        if power.history.count > 2 {
-                            Sparkline(values: power.history)
-                                .frame(width: 150, height: 40)
-                                .opacity(0.9)
-                        }
+                    HStack(spacing: 14) {
+                        tile(icon: "laptopcomputer", tint: .purple,
+                             value: s.systemWatts.map(watts) ?? "—",
+                             caption: L("Mac şu an harcıyor"), history: power.usageHistory)
+                        Divider()
+                        tile(icon: headline.icon, tint: headline.tint,
+                             value: headline.value, caption: headline.caption, history: power.history)
                     }
                     .padding(.vertical, 6)
-                    .animation(.easeInOut(duration: 0.3), value: headline.value)
                 }
 
                 Section {
@@ -204,7 +198,6 @@ struct PowerSettings: View {
                     if let m = s.minutesToFull { row(L("Dolmasına kalan"), duration(m)) }
                     if let m = s.minutesToEmpty { row(L("Bitmesine kalan"), duration(m)) }
                     if let w = s.inputWatts { row(L("Adaptörden gelen güç"), watts(w)) }
-                    if let w = s.systemWatts { row(L("Mac'in harcadığı güç"), watts(w)) }
                     if let v = s.volts { row(L("Pil gerilimi"), String(format: "%.2f V", v)) }
                     if let a = s.amps { row(L("Pil akımı"), String(format: "%+.2f A", a)) }
                 } header: {
@@ -242,6 +235,30 @@ struct PowerSettings: View {
         .formStyle(.grouped)
         .onAppear { power.start() }
         .onDisappear { power.stop() }
+    }
+
+    /// Büyük rakamlı özet kutusu: simge, anlık değer, açıklama ve son dakikaların küçük grafiği.
+    private func tile(icon: String, tint: Color, value: String, caption: String, history: [Double]) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 42, height: 42)
+                .background(tint.gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value)
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.easeInOut(duration: 0.3), value: value)
+                Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            if history.count > 2 {
+                Sparkline(values: history).frame(width: 62, height: 30).opacity(0.9)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func row(_ title: String, _ value: String) -> some View {
